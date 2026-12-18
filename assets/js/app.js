@@ -24,8 +24,12 @@
   const sec = (id) => D.sections.find((s) => s.id === id);
   const prodsOf = (c) => {
     const out = (c.products || []).map((p) => ({ ...p, src: "catalogue" }));
-    const have = new Set(out.map((p) => norm(p.name)));
-    ((c.web && c.web.products) || []).forEach((p) => { if (!have.has(norm(p.name))) out.push({ ...p, src: "web" }); });
+    const idx = {}; out.forEach((p, i) => (idx[norm(p.name)] = i));
+    ((c.web && c.web.products) || []).forEach((p) => {
+      const k = norm(p.name);
+      if (k in idx) { const o = out[idx[k]]; o.specs = { ...(o.specs || {}), ...(p.specs || {}) }; if (p.description && (p.description.length > (o.description || "").length)) o.description = p.description; o.url = p.url || o.url; o.imgsrc = p.imgsrc || o.imgsrc; o.src = "catalogue + site"; }
+      else out.push({ ...p, src: "web" });
+    });
     return out;
   };
 
@@ -102,7 +106,7 @@
     ${A && A.lead ? `<p class="k-lead">${esc(A.lead)}</p>` : ""}
     <div class="btns" style="margin:10px 0 4px">${links}</div>
     ${body}
-    ${prods.length ? `<h2 class="k-h2">Produits et gammes (${prods.length})</h2>${prods.map((p) => `<div class="card k-prod"><h4>${esc(p.name)}</h4>${p.description ? `<div>${esc(p.description)}</div>` : ""}${p.specs && Object.keys(p.specs).length ? `<div class="sp">${Object.entries(p.specs).map(([k, v]) => `<span class="chip"><b>${esc(k)}</b>&nbsp;${esc(v)}</span>`).join("")}</div>` : ""}${p.url ? `<div class="k-src"><a href="${esc(p.url)}" target="_blank" rel="noopener">Voir sur le site officiel</a></div>` : ""}</div>`).join("")}` : ""}
+    ${prods.length ? `<h2 class="k-h2">Produits et gammes (${prods.length})</h2>${prods.map((p) => `<div class="card k-prod">${p.imgsrc ? `<img class="k-pimg" loading="lazy" src="${esc(p.imgsrc)}" alt="">` : ""}<h4>${esc(p.name)}</h4>${p.description ? `<div>${esc(p.description)}</div>` : ""}${p.specs && Object.keys(p.specs).length ? `<div class="sp">${Object.entries(p.specs).map(([k, v]) => `<span class="chip"><b>${esc(k)}</b>&nbsp;${esc(v)}</span>`).join("")}</div>` : ""}${p.url ? `<div class="k-src"><a href="${esc(p.url)}" target="_blank" rel="noopener">Voir sur le site officiel</a></div>` : ""}</div>`).join("")}` : ""}
     ${w.address || (w.certifications || []).length ? `<div class="card" style="padding:14px 18px;margin:14px 0">${w.address ? `<div>📍 ${esc(w.address)}</div>` : ""}${(w.certifications || []).length ? `<div class="k-src">Certifications : ${esc(w.certifications.join(", "))}</div>` : ""}</div>` : ""}
     ${cts.length ? `<h2 class="k-h2">Contact (${cts.length})</h2><div class="k-grid">${cts.map(contactCard).join("")}</div>` : ""}
     <p class="k-src" style="margin-top:22px">Sources : catalogue papier remis par Khatib${(w.source_urls || []).length ? " + site officiel" : ""}${IM.length ? ". Images : site officiel de la société." : "."}</p>
